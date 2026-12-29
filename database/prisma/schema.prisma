@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  FACULTY
+  STUDENT
+}
+
+enum SessionStatus {
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+enum EnrollmentStatus {
+  PENDING
+  IN_PROGRESS
+  ENROLLED
+  FAILED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  fullName     String
+  role         Role           @default(STUDENT)
+  isActive     Boolean        @default(true)
+  isDemo       Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  faculty      Faculty?
+  student      Student?
+  notifications Notification[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Department {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  createdAt DateTime  @default(now())
+  students  Student[]
+  faculty   Faculty[]
+  courses   Course[]
+
+  @@map("departments")
+}
+
+model Faculty {
+  id           String     @id @default(cuid())
+  userId       String?    @unique
+  employeeCode String     @unique
+  fullName     String
+  email        String     @unique
+  departmentId String
+  designation  String     @default("Assistant Professor")
+  isDemo       Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  user         User?      @relation(fields: [userId], references: [id])
+  department   Department @relation(fields: [departmentId], references: [id])
+  sessions     Session[]
+
+  @@map("faculty")
+}
+
+model Student {
+  id              String             @id @default(cuid())
+  userId          String?            @unique
+  rollNumber      String             @unique
+  fullName        String
+  email           String             @unique
+  departmentId    String
+  year            Int                @default(1)
+  section         String             @default("A")
+  lbphLabel       Int?               @unique
+  isEnrolled      Boolean            @default(false)
+  isDemo          Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  user            User?              @relation(fields: [userId], references: [id])
+  department      Department         @relation(fields: [departmentId], references: [id])
+  enrollments     FaceEnrollment[]
+  attendance      AttendanceRecord[]
+  consentRecords  ConsentRecord[]
+
+  @@map("students")
+}
+
+model Course {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  title        String
+  departmentId String
+  year         Int        @default(3)
+  section      String     @default("A")
+  department   Department @relation(fields: [departmentId], references: [id])
+  sessions     Session[]
+
+  @@map("courses")
+}
+
+model Session {
+  id           String             @id @default(cuid())
+  courseId     String
+  facultyId    String
+  title        String
+  room         String             @default("LH-101")
+  status       SessionStatus      @default(SCHEDULED)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  scheduledAt  DateTime           @default(now())
+  isDemo       Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  course       Course             @relation(fields: [courseId], references: [id])
+  faculty      Faculty            @relation(fields: [facultyId], references: [id])
+  attendance   AttendanceRecord[]
+
+  @@map("sessions")
+}
+
+model FaceEnrollment {
+  id           String           @id @default(cuid())
+  studentId    String
+  lbphLabel    Int
+  status       EnrollmentStatus @default(PENDING)
+  frameCount   Int              @default(0)
+  qualityScore Float?
+  modelVersion String           @default("lbph-v1.0")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  student      Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("face_enrollments")
+}
+
+model AttendanceRecord {
+  id               String           @id @default(cuid())
+  studentId        String
+  sessionId        String
+  status           AttendanceStatus @default(PRESENT)
+  confidence       Float?
+  framesValidated  Int              @default(0)
+  isManualOverride Boolean          @default(false)
+  overrideReason   String?
+  changeHistory    Json?
+  isDemo           Boolean          @default(false)
+  markedAt         DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  student          Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  session          Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, sessionId])
+  @@map("attendance_records")
+}
+
+model ConsentRecord {
+  id             String   @id @default(cuid())
+  studentId      String
+  consentGiven   Boolean  @default(true)
+  purpose        String   @default("Automated Classroom Attendance (LBPH Multi-Frame Validation)")
+  retentionDays  Int      @default(365)
+  updatedBy      String?
+  updatedAt      DateTime @updatedAt
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("consent_records")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  title     String
+  message   String
+  severity  String   @default("info")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  actorEmail String?
+  action     String
+  resource   String
+  details    Json?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model ResearchBenchmark {
+  id           String   @id @default(cuid())
+  metricKey    String   @unique
+  metricLabel  String
+  singleFrame  Float?
+  fiveFrame    Float?
+  unit         String   @default("%")
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  @@map("research_benchmarks")
+}
