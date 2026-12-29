@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.env
+*.db
+*.db-journal
+__pycache__/
+*.pyc
+.venv/
+venv/
+ai-service/models/*.yml
+ai-service/models/*.json
+!ai-service/models/.gitkeep
+coverage/
+.DS_Store

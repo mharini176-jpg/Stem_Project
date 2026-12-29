@@ -1,0 +1,28 @@
+{
+  "name": "faceattend-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FaceAttend AI — Facial Recognition Attendance Using Multi-Frame LBPH Validation",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:ai": "python -m uvicorn app.main:app --app-dir ai-service --host 127.0.0.1 --port 8000",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "prisma:migrate": "npm --prefix backend run prisma:migrate",
+    "prisma:studio": "npm --prefix backend run prisma:studio",
+    "prisma:seed": "npm --prefix backend run seed",
+    "db:check": "npm --prefix backend run db:check",
+    "db:view": "npm --prefix backend run db:view",
+    "db:export": "npm --prefix backend run db:export"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3"
+  }
+}
